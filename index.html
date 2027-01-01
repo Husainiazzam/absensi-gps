@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Web Absensi GPS, Peta & Selfie</title>
+    <title>Web Absensi GPS Multi-Kantor & Shift</title>
     <!-- Library Peta Leaflet -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -24,7 +24,7 @@
         .container {
             background: #fff;
             width: 100%;
-            max-width: 560px;
+            max-width: 640px;
             border-radius: 12px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
             padding: 20px;
@@ -49,10 +49,20 @@
             align-items: center;
             background: #f8f9fa;
             border: 1px solid #e0e0e0;
-            padding: 8px 12px;
+            padding: 10px 12px;
             border-radius: 8px;
             margin-bottom: 14px;
             font-size: 13px;
+            gap: 10px;
+        }
+        .user-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .office-tag {
+            font-size: 12px;
+            color: #555;
         }
         .role-badge {
             display: inline-block;
@@ -68,9 +78,10 @@
         .btn-logout {
             background: #dc3545;
             color: white;
-            padding: 5px 10px;
+            padding: 6px 12px;
             font-size: 12px;
             border-radius: 4px;
+            white-space: nowrap;
         }
 
         /* Navigasi Tab */
@@ -102,13 +113,30 @@
             font-weight: 600;
             margin-bottom: 5px;
         }
-        input[type="text"], input[type="password"], select {
+        input[type="text"], input[type="password"], select, textarea {
             width: 100%;
             padding: 10px 12px;
             border: 1px solid #ccc;
             border-radius: 6px;
             font-size: 14px;
             background: #fff;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 70px;
+        }
+        .late-box {
+            background: #fff5f5;
+            border: 1px solid #f5c2c7;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+        .late-warning {
+            color: #842029;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 8px;
         }
         .auth-switch {
             text-align: center;
@@ -139,7 +167,7 @@
 
         /* Peta & GPS */
         #map {
-            height: 200px;
+            height: 210px;
             width: 100%;
             border-radius: 8px;
             border: 1px solid #ddd;
@@ -165,26 +193,6 @@
         .status-out { background: #f8d7da; color: #721c24; }
         .status-wait { background: #fff3cd; color: #856404; }
 
-        /* Kamera */
-        .camera-box {
-            text-align: center;
-            margin-bottom: 15px;
-            background: #f8f9fa;
-            padding: 10px;
-            border-radius: 8px;
-            border: 1px solid #e0e0e0;
-        }
-        video, #preview {
-            width: 100%;
-            max-height: 210px;
-            border-radius: 6px;
-            background: #000;
-            object-fit: cover;
-            transform: scaleX(-1);
-        }
-        #preview { display: none; transform: none; }
-        canvas { display: none; }
-
         /* Tombol */
         button {
             border: none;
@@ -200,7 +208,6 @@
         .btn-full { width: 100%; margin-bottom: 10px; }
         .btn-primary { background: #1a73e8; color: white; }
         .btn-refresh { background: #6c757d; color: white; font-size: 13px; padding: 8px; }
-        .btn-cam { background: #1a73e8; color: white; font-size: 13px; margin-top: 8px; width: 100%; }
         .btn-group { display: flex; gap: 10px; margin-bottom: 10px; }
         .btn-group button { flex: 1; padding: 12px; }
         .btn-in { background: #28a745; color: white; }
@@ -222,12 +229,6 @@
             vertical-align: middle;
         }
         th { background: #f8f9fa; }
-        .thumb-img {
-            width: 44px;
-            height: 44px;
-            object-fit: cover;
-            border-radius: 4px;
-        }
         .clear-btn {
             background: none;
             color: #dc3545;
@@ -249,8 +250,8 @@
 <body>
 
 <div class="container">
-    <h1>Absensi GPS & Selfie</h1>
-    <p class="subtitle">Sistem Kehadiran dengan Peta, Kamera & Hak Akses</p>
+    <h1>Absensi GPS</h1>
+    <p class="subtitle">Sistem Kehadiran Multi-Kantor, Shift & Hak Akses</p>
 
     <!-- ========================================== -->
     <!-- HALAMAN LOGIN / DAFTAR                     -->
@@ -263,6 +264,10 @@
 
         <!-- Form Login -->
         <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label for="loginOffice">Pilih Lokasi Kantor</label>
+                <select id="loginOffice" required></select>
+            </div>
             <div class="form-group">
                 <label for="loginUsername">Username</label>
                 <input type="text" id="loginUsername" placeholder="Masukkan username..." required>
@@ -306,9 +311,12 @@
     <!-- ========================================== -->
     <div id="appSection" class="hidden">
         <div class="user-bar">
-            <div>
-                <strong id="displayUserName">Nama</strong>
-                <span id="displayUserRole" class="role-badge">ROLE</span>
+            <div class="user-meta">
+                <div>
+                    <strong id="displayUserName">Nama</strong>
+                    <span id="displayUserRole" class="role-badge">ROLE</span>
+                </div>
+                <div class="office-tag">🏢 <span id="displayOfficeName">-</span></div>
             </div>
             <button class="btn-logout" onclick="handleLogout()">Keluar</button>
         </div>
@@ -327,22 +335,33 @@
                 <div id="date">Memuat tanggal...</div>
             </div>
 
+            <div class="form-group">
+                <label for="shiftSelect">Pilih Shift Kerja</label>
+                <select id="shiftSelect" onchange="updateShiftStatus()">
+                    <option value="shift1">Shift 1 (08:00 - 16:00)</option>
+                    <option value="shift2">Shift 2 (16:00 - 24:00)</option>
+                    <option value="shift3">Shift 3 (00:00 - 08:00)</option>
+                </select>
+            </div>
+
+            <!-- Box Alasan Keterlambatan (otomatis muncul jika terlambat) -->
+            <div id="lateBox" class="late-box hidden">
+                <div class="late-warning" id="lateInfo">⚠️ Anda terlambat untuk Absen Masuk!</div>
+                <label for="alasanTerlambat">Alasan Keterlambatan (Wajib Diisi)</label>
+                <textarea id="alasanTerlambat" placeholder="Contoh: Ban bocor di jalan / macet / urusan mendadak..."></textarea>
+            </div>
+
             <div id="map"></div>
 
             <div class="gps-info">
+                <div><strong>Kantor Aktif:</strong> <span id="infoOfficeName">-</span></div>
+                <div><strong>Status Shift:</strong> <span id="shiftStatusBadge" class="status-badge status-ok">Tepat Waktu</span></div>
                 <div><strong>Status GPS:</strong> <span id="gpsStatus" class="status-badge status-wait">Mencari lokasi...</span></div>
-                <div><strong>Koordinat:</strong> <span id="coords">-</span></div>
+                <div><strong>Koordinat Anda:</strong> <span id="coords">-</span></div>
                 <div><strong>Jarak ke Kantor:</strong> <span id="distance">-</span></div>
             </div>
 
             <button class="btn-full btn-refresh" onclick="getLocation()">🔄 Perbarui Lokasi GPS</button>
-
-            <div class="camera-box">
-                <video id="video" autoplay playsinline></video>
-                <img id="preview" alt="Hasil Selfie">
-                <canvas id="canvas"></canvas>
-                <button class="btn-cam" id="btnSnap" onclick="ambilFoto()">📸 Ambil Foto Selfie</button>
-            </div>
 
             <div class="btn-group">
                 <button class="btn-in" id="btnMasuk" onclick="absen('Masuk')" disabled>Absen Masuk</button>
@@ -359,11 +378,13 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Foto</th>
                             <th>Tanggal</th>
                             <th>Jam</th>
                             <th>Nama</th>
+                            <th>Kantor</th>
+                            <th>Shift</th>
                             <th>Tipe</th>
+                            <th>Status / Alasan</th>
                             <th>Jarak</th>
                         </tr>
                     </thead>
@@ -380,7 +401,7 @@
                 <button class="btn-export" onclick="exportRekapCSV()">⬇️ Export CSV</button>
             </div>
             <p style="font-size:12px; color:#666; margin-bottom:8px;">
-                Menampilkan rangkuman jam masuk dan pulang per karyawan setiap harinya.
+                Menampilkan rangkuman jam masuk, pulang, shift, dan keterangan terlambat per karyawan setiap harinya.
             </p>
             <div class="table-wrap">
                 <table>
@@ -388,8 +409,11 @@
                         <tr>
                             <th>Hari / Tanggal</th>
                             <th>Nama</th>
+                            <th>Kantor</th>
+                            <th>Shift</th>
                             <th>Jam Masuk</th>
                             <th>Jam Pulang</th>
+                            <th>Keterangan</th>
                         </tr>
                     </thead>
                     <tbody id="rekapBody"></tbody>
@@ -401,23 +425,80 @@
 
 <script>
     // ==========================================
-    // KONFIGURASI LOKASI KANTOR (Ubah di sini)
+    // KONFIGURASI 4 LOKASI KANTOR (Ubah di sini)
     // ==========================================
-    const OFFICE_LAT = -7.8238579;   // Latitude Kantor
-    const OFFICE_LNG = 110.2604141;  // Longitude Kantor
-    const MAX_RADIUS_METERS = 150;  // Radius maksimal absen (meter)
+    const OFFICES = [
+        { id: 'kantor1', name: 'Kantor 1 - Pusat',         lat: -7.795580, lng: 110.369490, radius: 150 },
+        { id: 'kantor2', name: 'Kantor 2 - Cabang Barat',  lat: -7.801200, lng: 110.320500, radius: 150 },
+        { id: 'kantor3', name: 'Kantor 3 - Cabang Timur',  lat: -7.782900, lng: 110.408300, radius: 150 },
+        { id: 'kantor4', name: 'Kantor 4 - Cabang Selatan', lat: -7.835100, lng: 110.362100, radius: 150 }
+    ];
 
+    // ==========================================
+    // KONFIGURASI 3 SHIFT
+    // ==========================================
+    const SHIFTS = {
+        shift1: { label: 'Shift 1 (08:00 - 16:00)', startHour: 8,  startMin: 0 },
+        shift2: { label: 'Shift 2 (16:00 - 24:00)', startHour: 16, startMin: 0 },
+        shift3: { label: 'Shift 3 (00:00 - 08:00)', startHour: 0,  startMin: 0 }
+    };
+
+    let activeOffice = OFFICES[0];
     let currentDistance = null;
     let isInsideRadius = false;
-    let photoDataUrl = null;
     let map = null;
+    let officeMarker = null;
+    let officeCircle = null;
     let userMarker = null;
     let mapInitialized = false;
-    let cameraInitialized = false;
 
     const STORAGE_USERS = 'absensi_users_v3';
-    const STORAGE_SESSION = 'absensi_session_v3';
-    const STORAGE_LOGS = 'absensi_gps_v3';
+    const STORAGE_SESSION = 'absensi_session_v6';
+    const STORAGE_LOGS = 'absensi_gps_v6';
+
+    function populateOfficeSelect() {
+        const select = document.getElementById('loginOffice');
+        select.innerHTML = '';
+        OFFICES.forEach(o => {
+            const opt = document.createElement('option');
+            opt.value = o.id;
+            opt.textContent = o.name;
+            select.appendChild(opt);
+        });
+    }
+
+    // Hitung status keterlambatan berdasarkan waktu sekarang & shift terpilih
+    function cekKeterlambatan() {
+        const shiftKey = document.getElementById('shiftSelect').value;
+        const shift = SHIFTS[shiftKey];
+        const now = new Date();
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        const startMinutes = shift.startHour * 60 + shift.startMin;
+
+        // Jika waktu sekarang melewati jam mulai shift
+        if (nowMinutes > startMinutes) {
+            return { isLate: true, minutesLate: nowMinutes - startMinutes, shift };
+        }
+        return { isLate: false, minutesLate: 0, shift };
+    }
+
+    function updateShiftStatus() {
+        const { isLate, minutesLate, shift } = cekKeterlambatan();
+        const badge = document.getElementById('shiftStatusBadge');
+        const lateBox = document.getElementById('lateBox');
+        const lateInfo = document.getElementById('lateInfo');
+
+        if (isLate) {
+            badge.textContent = `Terlambat (${minutesLate} menit)`;
+            badge.className = 'status-badge status-out';
+            lateBox.classList.remove('hidden');
+            lateInfo.textContent = `⚠️ Anda terlambat ${minutesLate} menit dari jadwal masuk ${shift.label}.`;
+        } else {
+            badge.textContent = 'Tepat Waktu';
+            badge.className = 'status-badge status-ok';
+            lateBox.classList.add('hidden');
+        }
+    }
 
     // ==========================================
     // 1. MANAJEMEN AKUN (LOGIN & DAFTAR)
@@ -426,7 +507,7 @@
         return JSON.parse(localStorage.getItem(STORAGE_USERS)) || [];
     }
 
-    function getCurrentUser() {
+    function getCurrentSession() {
         return JSON.parse(localStorage.getItem(STORAGE_SESSION));
     }
 
@@ -453,7 +534,7 @@
 
         users.push({ nama, username, password, role });
         localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
-        alert(`Pendaftaran berhasil sebagai ${role.toUpperCase()}!\nSilakan login menggunakan akun Anda.`);
+        alert(`Pendaftaran berhasil sebagai ${role.toUpperCase()}!\nSilakan login dan pilih kantor.`);
         
         document.getElementById('registerForm').reset();
         switchAuthTab('login');
@@ -462,6 +543,7 @@
 
     function handleLogin(e) {
         e.preventDefault();
+        const officeId = document.getElementById('loginOffice').value;
         const username = document.getElementById('loginUsername').value.trim().toLowerCase();
         const password = document.getElementById('loginPassword').value;
 
@@ -473,9 +555,11 @@
             return;
         }
 
-        localStorage.setItem(STORAGE_SESSION, JSON.stringify(user));
+        const office = OFFICES.find(o => o.id === officeId) || OFFICES[0];
+        const session = { ...user, officeId: office.id, officeName: office.name };
+        localStorage.setItem(STORAGE_SESSION, JSON.stringify(session));
         document.getElementById('loginForm').reset();
-        bukaAplikasi(user);
+        bukaAplikasi(session);
     }
 
     function handleLogout() {
@@ -484,32 +568,33 @@
         document.getElementById('authSection').classList.remove('hidden');
     }
 
-    function bukaAplikasi(user) {
+    function bukaAplikasi(session) {
+        activeOffice = OFFICES.find(o => o.id === session.officeId) || OFFICES[0];
+
         document.getElementById('authSection').classList.add('hidden');
         document.getElementById('appSection').classList.remove('hidden');
 
-        document.getElementById('displayUserName').textContent = user.nama;
-        const roleEl = document.getElementById('displayUserRole');
-        roleEl.textContent = user.role;
-        roleEl.className = 'role-badge ' + (user.role === 'admin' ? 'role-admin' : 'role-operator');
+        document.getElementById('displayUserName').textContent = session.nama;
+        document.getElementById('displayOfficeName').textContent = activeOffice.name;
+        document.getElementById('infoOfficeName').textContent = activeOffice.name;
 
-        // Atur hak akses Admin vs Operator
-        const isAdmin = user.role === 'admin';
+        const roleEl = document.getElementById('displayUserRole');
+        roleEl.textContent = session.role;
+        roleEl.className = 'role-badge ' + (session.role === 'admin' ? 'role-admin' : 'role-operator');
+
+        const isAdmin = session.role === 'admin';
         document.getElementById('navRekap').classList.toggle('hidden', !isAdmin);
         document.getElementById('btnHapusRiwayat').classList.toggle('hidden', !isAdmin);
 
         switchAppTab('absen');
+        updateShiftStatus();
 
         if (!mapInitialized) {
             initMap();
             mapInitialized = true;
         } else {
+            updateMapOffice();
             setTimeout(() => map.invalidateSize(), 200);
-        }
-
-        if (!cameraInitialized) {
-            initCamera();
-            cameraInitialized = true;
         }
 
         getLocation();
@@ -528,29 +613,38 @@
 
         if (tab === 'absen' && map) {
             setTimeout(() => map.invalidateSize(), 200);
+            updateShiftStatus();
         }
         if (tab === 'riwayat') renderRiwayat();
         if (tab === 'rekap') renderRekap();
     }
 
     // ==========================================
-    // 2. PETA, JAM, GPS & KAMERA
+    // 2. PETA, JAM & GPS
     // ==========================================
     function initMap() {
-        map = L.map('map').setView([OFFICE_LAT, OFFICE_LNG], 16);
+        map = L.map('map').setView([activeOffice.lat, activeOffice.lng], 16);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap'
         }).addTo(map);
+        updateMapOffice();
+    }
 
-        L.marker([OFFICE_LAT, OFFICE_LNG]).addTo(map)
-            .bindPopup('<b>Lokasi Kantor</b>').openPopup();
+    function updateMapOffice() {
+        if (officeMarker) map.removeLayer(officeMarker);
+        if (officeCircle) map.removeLayer(officeCircle);
 
-        L.circle([OFFICE_LAT, OFFICE_LNG], {
+        officeMarker = L.marker([activeOffice.lat, activeOffice.lng]).addTo(map)
+            .bindPopup(`<b>${activeOffice.name}</b>`).openPopup();
+
+        officeCircle = L.circle([activeOffice.lat, activeOffice.lng], {
             color: '#1a73e8',
             fillColor: '#1a73e8',
             fillOpacity: 0.15,
-            radius: MAX_RADIUS_METERS
+            radius: activeOffice.radius
         }).addTo(map);
+
+        map.setView([activeOffice.lat, activeOffice.lng], 16);
     }
 
     function updateClock() {
@@ -559,6 +653,9 @@
         document.getElementById('date').textContent = now.toLocaleDateString('id-ID', {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
         });
+        if (!document.getElementById('appSection').classList.contains('hidden')) {
+            updateShiftStatus();
+        }
     }
     setInterval(updateClock, 1000);
     updateClock();
@@ -578,9 +675,8 @@
     }
 
     function cekTombolAbsen() {
-        const bisaAbsen = isInsideRadius && photoDataUrl !== null;
-        document.getElementById('btnMasuk').disabled = !bisaAbsen;
-        document.getElementById('btnPulang').disabled = !bisaAbsen;
+        document.getElementById('btnMasuk').disabled = !isInsideRadius;
+        document.getElementById('btnPulang').disabled = !isInsideRadius;
     }
 
     function getLocation() {
@@ -603,10 +699,10 @@
             (position) => {
                 const lat = position.coords.latitude;
                 const lng = position.coords.longitude;
-                currentDistance = Math.round(calculateDistance(lat, lng, OFFICE_LAT, OFFICE_LNG));
+                currentDistance = Math.round(calculateDistance(lat, lng, activeOffice.lat, activeOffice.lng));
 
                 coordsEl.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-                distanceEl.textContent = `${currentDistance} meter (Maks: ${MAX_RADIUS_METERS}m)`;
+                distanceEl.textContent = `${currentDistance} meter (Maks: ${activeOffice.radius}m)`;
 
                 if (userMarker) map.removeLayer(userMarker);
                 userMarker = L.circleMarker([lat, lng], {
@@ -615,13 +711,10 @@
                     fillOpacity: 0.9
                 }).addTo(map).bindPopup('Posisi Anda');
 
-                const group = new L.featureGroup([
-                    L.marker([OFFICE_LAT, OFFICE_LNG]),
-                    userMarker
-                ]);
+                const group = new L.featureGroup([officeMarker, userMarker]);
                 map.fitBounds(group.getBounds().pad(0.2));
 
-                if (currentDistance <= MAX_RADIUS_METERS) {
+                if (currentDistance <= activeOffice.radius) {
                     statusEl.textContent = "Di dalam radius kantor";
                     statusEl.className = "status-badge status-ok";
                     isInsideRadius = true;
@@ -640,53 +733,29 @@
         );
     }
 
-    function initCamera() {
-        const video = document.getElementById('video');
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
-                .then(stream => { video.srcObject = stream; })
-                .catch(err => {
-                    console.error("Kamera error:", err);
-                    document.getElementById('btnSnap').textContent = "Kamera tidak tersedia";
-                    document.getElementById('btnSnap').disabled = true;
-                });
-        }
-    }
-
-    function ambilFoto() {
-        const video = document.getElementById('video');
-        const canvas = document.getElementById('canvas');
-        const preview = document.getElementById('preview');
-        const btnSnap = document.getElementById('btnSnap');
-
-        if (!photoDataUrl) {
-            canvas.width = 240;
-            canvas.height = 180;
-            const ctx = canvas.getContext('2d');
-            ctx.translate(canvas.width, 0);
-            ctx.scale(-1, 1);
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-            photoDataUrl = canvas.toDataURL('image/jpeg', 0.7);
-            preview.src = photoDataUrl;
-            preview.style.display = 'block';
-            video.style.display = 'none';
-            btnSnap.textContent = "🔄 Foto Ulang";
-        } else {
-            photoDataUrl = null;
-            preview.style.display = 'none';
-            video.style.display = 'block';
-            btnSnap.textContent = "📸 Ambil Foto Selfie";
-        }
-        cekTombolAbsen();
-    }
-
     // ==========================================
     // 3. SIMPAN, RIWAYAT & REKAP ADMIN
     // ==========================================
     function absen(tipe) {
-        const user = getCurrentUser();
-        if (!user) return;
+        const session = getCurrentSession();
+        if (!session) return;
+
+        const { isLate, minutesLate, shift } = cekKeterlambatan();
+        let statusKet = 'Tepat Waktu';
+        let alasan = '';
+
+        // Wajibkan alasan keterlambatan khusus untuk Absen Masuk yang terlambat
+        if (tipe === 'Masuk' && isLate) {
+            alasan = document.getElementById('alasanTerlambat').value.trim();
+            if (!alasan) {
+                alert(`Anda terlambat ${minutesLate} menit!\nHarap isi kolom "Alasan Keterlambatan" terlebih dahulu.`);
+                document.getElementById('alasanTerlambat').focus();
+                return;
+            }
+            statusKet = `Terlambat (${minutesLate}m): ${alasan}`;
+        } else if (tipe === 'Pulang') {
+            statusKet = 'Pulang';
+        }
 
         const now = new Date();
         const hariTanggal = now.toLocaleDateString('id-ID', {
@@ -695,12 +764,14 @@
         const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
 
         const dataBaru = {
-            foto: photoDataUrl,
             tanggal: hariTanggal,
             jam: jam,
-            nama: user.nama,
-            username: user.username,
+            nama: session.nama,
+            username: session.username,
+            kantor: activeOffice.name,
+            shift: shift.label,
             tipe: tipe,
+            statusKet: statusKet,
             jarak: `${currentDistance}m`
         };
 
@@ -708,10 +779,14 @@
         riwayat.unshift(dataBaru);
         localStorage.setItem(STORAGE_LOGS, JSON.stringify(riwayat));
 
-        alert(`Berhasil Absen ${tipe}!\nNama: ${user.nama}\nJam: ${jam}\nJarak: ${currentDistance} meter`);
-        ambilFoto();
+        // Bersihkan input alasan setelah absen masuk
+        if (tipe === 'Masuk') {
+            document.getElementById('alasanTerlambat').value = '';
+        }
+
+        alert(`Berhasil Absen ${tipe}!\nNama: ${session.nama}\nShift: ${shift.label}\nJam: ${jam}\nKeterangan: ${statusKet}`);
         renderRiwayat();
-        if (user.role === 'admin') renderRekap();
+        if (session.role === 'admin') renderRekap();
     }
 
     function renderRiwayat() {
@@ -720,18 +795,20 @@
         tbody.innerHTML = '';
 
         if (riwayat.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888;">Belum ada data absensi</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#888;">Belum ada data absensi</td></tr>';
             return;
         }
 
         riwayat.forEach(item => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td><img src="${item.foto}" class="thumb-img" alt="selfie"></td>
                 <td>${item.tanggal}</td>
                 <td>${item.jam}</td>
                 <td>${item.nama}</td>
+                <td>${item.kantor}</td>
+                <td>${item.shift}</td>
                 <td><strong>${item.tipe}</strong></td>
+                <td>${item.statusKet}</td>
                 <td>${item.jarak}</td>
             `;
             tbody.appendChild(tr);
@@ -742,19 +819,22 @@
         const riwayat = JSON.parse(localStorage.getItem(STORAGE_LOGS)) || [];
         const mapRekap = {};
 
-        // Balik urutan agar jam masuk/pulang tercatat dari yang paling awal
         [...riwayat].reverse().forEach(item => {
-            const key = `${item.tanggal}__${item.nama}`;
+            const key = `${item.tanggal}__${item.nama}__${item.kantor}__${item.shift}`;
             if (!mapRekap[key]) {
                 mapRekap[key] = {
                     tanggal: item.tanggal,
                     nama: item.nama,
+                    kantor: item.kantor,
+                    shift: item.shift,
                     masuk: '-',
-                    pulang: '-'
+                    pulang: '-',
+                    keterangan: '-'
                 };
             }
             if (item.tipe === 'Masuk' && mapRekap[key].masuk === '-') {
                 mapRekap[key].masuk = item.jam;
+                mapRekap[key].keterangan = item.statusKet;
             }
             if (item.tipe === 'Pulang') {
                 mapRekap[key].pulang = item.jam;
@@ -770,7 +850,7 @@
         tbody.innerHTML = '';
 
         if (data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">Belum ada data untuk direkap</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#888;">Belum ada data untuk direkap</td></tr>';
             return;
         }
 
@@ -779,8 +859,11 @@
             tr.innerHTML = `
                 <td>${row.tanggal}</td>
                 <td><strong>${row.nama}</strong></td>
+                <td>${row.kantor}</td>
+                <td>${row.shift}</td>
                 <td>${row.masuk}</td>
                 <td>${row.pulang}</td>
+                <td>${row.keterangan}</td>
             `;
             tbody.appendChild(tr);
         });
@@ -793,16 +876,16 @@
             return;
         }
 
-        let csv = 'Hari/Tanggal,Nama,Jam Masuk,Jam Pulang\n';
+        let csv = 'Hari/Tanggal,Nama,Kantor,Shift,Jam Masuk,Jam Pulang,Keterangan\n';
         data.forEach(r => {
-            csv += `"${r.tanggal}","${r.nama}","${r.masuk}","${r.pulang}"\n`;
+            csv += `"${r.tanggal}","${r.nama}","${r.kantor}","${r.shift}","${r.masuk}","${r.pulang}","${r.keterangan.replace(/"/g, '""')}"\n`;
         });
 
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'rekap_absensi.csv';
+        a.download = 'rekap_absensi_shift.csv';
         a.click();
         URL.revokeObjectURL(url);
     }
@@ -815,14 +898,15 @@
         }
     }
 
-    // Cek sesi login saat halaman dibuka
     window.onload = () => {
-        const user = getCurrentUser();
-        if (user) {
-            bukaAplikasi(user);
+        populateOfficeSelect();
+        const session = getCurrentSession();
+        if (session) {
+            bukaAplikasi(session);
         }
     };
 </script>
 
 </body>
 </html>
+
